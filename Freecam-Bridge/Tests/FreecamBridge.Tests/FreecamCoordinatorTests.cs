@@ -1,3 +1,4 @@
+using System.IO;
 using FreecamBridge.Communication;
 using FreecamBridge.Freecam;
 using FreecamBridge.Services;

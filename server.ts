@@ -75,6 +75,22 @@ async function startServer() {
     res.json({ status: 'ok', repoPresent: fs.existsSync(REPO_ROOT) });
   });
 
+  app.get('/api/github/workflow', (_req: Request, res: Response) => {
+    const rootWorkflowPath = path.resolve(process.cwd(), '.github', 'workflows', 'build.yml');
+    if (!fs.existsSync(rootWorkflowPath)) {
+      res.status(404).json({ error: 'Root workflow file not found.' });
+      return;
+    }
+    try {
+      res.json({
+        path: '.github/workflows/build.yml',
+        content: fs.readFileSync(rootWorkflowPath, 'utf8'),
+      });
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : 'Failed reading workflow.' });
+    }
+  });
+
   app.get('/api/repo/tree', (_req: Request, res: Response) => {
     try {
       const files = collectRepoFiles(REPO_ROOT);

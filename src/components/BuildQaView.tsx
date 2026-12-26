@@ -60,24 +60,26 @@ const QA_MATRIX: QaRow[] = [
 ];
 
 export function BuildQaView() {
+  const [workflowSource, setWorkflowSource] = useState<'root' | 'standalone'>('root');
   const [workflowYaml, setWorkflowYaml] = useState('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    fetch('/api/repo/file?path=.github/workflows/build.yml')
+    const endpoint =
+      workflowSource === 'root'
+        ? '/api/github/workflow'
+        : '/api/repo/file?path=.github/workflows/build.yml';
+
+    fetch(endpoint)
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data: { content: string }) => setWorkflowYaml(data.content))
-      .catch(() => setWorkflowYaml('Unable to load .github/workflows/build.yml.'));
-  }, []);
+      .catch(() => setWorkflowYaml('Unable to load workflow file.'));
+  }, [workflowSource]);
 
   const copyCommands = async () => {
     const cmds = [
-      'unzip Freecam-Bridge-v1.0.0-source.zip',
-      'cd Freecam-Bridge',
-      'git init && git add . && git commit -m "Initial Freecam Bridge v1.0.0"',
-      'git remote add origin https://github.com/<your-user>/Freecam-Bridge.git',
-      'git branch -M main && git push -u origin main',
-      'git tag v1.0.0 && git push origin v1.0.0',
+      'git tag v1.0.0',
+      'git push origin v1.0.0',
     ].join('\n');
     try {
       await navigator.clipboard.writeText(cmds);
@@ -95,7 +97,7 @@ export function BuildQaView() {
           GitHub Actions Build &amp; Verification Matrix
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm text-[var(--fb-muted)]">
-          This workspace does not have GitHub credentials or a .NET 10 Windows compiler, so no fake executable or forged release URL is provided. Push the generated repository to GitHub to trigger the real Windows x64 build, xUnit suite, and single-file self-contained release artifact.
+          Root-level GitHub Actions workflows (<code className="font-mono text-[var(--fb-text)]">.github/workflows/build.yml</code> and <code className="font-mono text-[var(--fb-text)]">workbench-ci.yml</code>) are ready so pushing this repository directly to GitHub builds, tests, and releases <code className="font-mono text-[var(--fb-text)]">FreecamBridge.exe</code> automatically. The standalone ZIP also ships its own root workflow.
         </p>
       </div>
 
@@ -105,7 +107,7 @@ export function BuildQaView() {
           <div className="flex items-center gap-2">
             <Terminal className="h-4 w-4 text-[var(--fb-accent)]" aria-hidden="true" />
             <h2 className="font-display text-sm font-semibold text-[var(--fb-text)]">
-              Trigger Automated Windows x64 Release on GitHub
+              Publish a Windows x64 Release on GitHub
             </h2>
           </div>
           <button
@@ -114,23 +116,31 @@ export function BuildQaView() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fb-border)] px-3 py-1.5 text-xs font-medium text-[var(--fb-text)] hover:bg-[var(--fb-surface-hover)] cursor-pointer"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied' : 'Copy commands'}
+            {copied ? 'Copied' : 'Copy tag commands'}
           </button>
         </div>
 
-        <pre className="overflow-x-auto rounded-lg border border-[var(--fb-border)] bg-[var(--fb-canvas)] p-4 font-mono text-xs leading-relaxed text-[var(--fb-text)]">
-{`unzip Freecam-Bridge-v1.0.0-source.zip
-cd Freecam-Bridge
-git init && git add . && git commit -m "Initial Freecam Bridge v1.0.0"
-git remote add origin https://github.com/<your-user>/Freecam-Bridge.git
-git branch -M main && git push -u origin main
-git tag v1.0.0 && git push origin v1.0.0`}
-        </pre>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[var(--fb-text)]">Option 1 — Push a version tag</p>
+            <pre className="overflow-x-auto rounded-lg border border-[var(--fb-border)] bg-[var(--fb-canvas)] p-3.5 font-mono text-xs leading-relaxed text-[var(--fb-text)]">
+{`git tag v1.0.0
+git push origin v1.0.0`}
+            </pre>
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[var(--fb-text)]">Option 2 — Run from GitHub Actions UI</p>
+            <p className="rounded-lg border border-[var(--fb-border)] bg-[var(--fb-canvas)] p-3.5 text-xs leading-relaxed text-[var(--fb-muted)]">
+              Open <strong className="text-[var(--fb-text)]">Actions → Build &amp; Release Freecam Bridge → Run workflow</strong>, enter version <code className="font-mono text-[var(--fb-text)]">1.0.0</code>, and check <strong className="text-[var(--fb-text)]">Create or update a GitHub Release</strong>.
+            </p>
+          </div>
+        </div>
 
         <p className="text-xs text-[var(--fb-muted)]">
-          Pushing <code className="font-mono text-[var(--fb-text)]">v1.0.0</code> produces{' '}
-          <code className="font-mono text-[var(--fb-text)]">FreecamBridge.exe</code> (self-contained, single-file, win-x64) and{' '}
-          <code className="font-mono text-[var(--fb-text)]">FreecamBridge.exe.sha256</code> as both a workflow artifact and a GitHub Release download.
+          Both options publish{' '}
+          <code className="font-mono text-[var(--fb-text)]">FreecamBridge.exe</code> (self-contained single-file, win-x64),{' '}
+          <code className="font-mono text-[var(--fb-text)]">FreecamBridge.exe.sha256</code>, and{' '}
+          <code className="font-mono text-[var(--fb-text)]">RobloxController-Luau.zip</code> using <code className="font-mono text-[var(--fb-text)]">Freecam-Bridge/RELEASE.md</code> as the release notes.
         </p>
       </section>
 
@@ -173,9 +183,37 @@ git tag v1.0.0 && git push origin v1.0.0`}
 
       {/* Workflow YAML */}
       <section className="space-y-3">
-        <h2 className="font-display text-sm font-semibold text-[var(--fb-text)]">
-          .github/workflows/build.yml
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-sm font-semibold text-[var(--fb-text)]">
+            {workflowSource === 'root'
+              ? '.github/workflows/build.yml (Repository Root)'
+              : 'Freecam-Bridge/.github/workflows/build.yml (Standalone ZIP)'}
+          </h2>
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--fb-border)] bg-[var(--fb-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => setWorkflowSource('root')}
+              className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                workflowSource === 'root'
+                  ? 'bg-[var(--fb-accent)] text-white'
+                  : 'text-[var(--fb-muted)] hover:text-[var(--fb-text)]'
+              }`}
+            >
+              Root Repo
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkflowSource('standalone')}
+              className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                workflowSource === 'standalone'
+                  ? 'bg-[var(--fb-accent)] text-white'
+                  : 'text-[var(--fb-muted)] hover:text-[var(--fb-text)]'
+              }`}
+            >
+              Standalone ZIP
+            </button>
+          </div>
+        </div>
         <pre className="max-h-[420px] overflow-auto rounded-xl border border-[var(--fb-border)] bg-[var(--fb-surface)] p-4 font-mono text-[12px] leading-relaxed text-[var(--fb-text)]">
           <code>{workflowYaml}</code>
         </pre>

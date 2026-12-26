@@ -2,6 +2,11 @@ node_modules/
 build/
 dist/
 coverage/
+.playwright-cli/
+publish-output/
+test-results/
+Freecam-Bridge/**/bin/
+Freecam-Bridge/**/obj/
 .DS_Store
 *.log
 .env*

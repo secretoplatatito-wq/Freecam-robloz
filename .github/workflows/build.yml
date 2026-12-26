@@ -1,0 +1,141 @@
+name: Build & Release Freecam Bridge
+
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Semantic version for publish/release (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
+        type: string
+      create_release:
+        description: 'Create or update a GitHub Release with build assets'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    name: Build, Test & Publish FreecamBridge.exe (win-x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Display .NET environment
+        run: dotnet --info
+
+      - name: Resolve version and release flags
+        id: meta
+        shell: pwsh
+        run: |
+          $isTag = $env:GITHUB_REF -like 'refs/tags/v*'
+          if ($isTag -and $env:GITHUB_REF_NAME -match '^v(\d+\.\d+\.\d+)$') {
+            $version = $Matches[1]
+            $tagName = $env:GITHUB_REF_NAME
+            $shouldRelease = 'true'
+          } else {
+            $inputVer = '${{ github.event.inputs.release_version }}'
+            $version = if ($inputVer -match '^\d+\.\d+\.\d+$') { $inputVer } else { '1.0.0' }
+            $tagName = "v$version"
+            $shouldRelease = if ('${{ github.event.inputs.create_release }}' -eq 'true') { 'true' } else { 'false' }
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag_name=$tagName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "should_release=$shouldRelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Version=$version Tag=$tagName CreateRelease=$shouldRelease"
+
+      - name: Restore NuGet packages
+        run: dotnet restore Freecam-Bridge/FreecamBridge.sln
+
+      - name: Build solution (Release)
+        run: dotnet build Freecam-Bridge/FreecamBridge.sln --configuration Release --no-restore
+
+      - name: Run xUnit automated tests
+        run: >
+          dotnet test Freecam-Bridge/Tests/FreecamBridge.Tests/FreecamBridge.Tests.csproj
+          --configuration Release
+          --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory ./test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-trx
+          path: ./test-results/
+          if-no-files-found: warn
+
+      - name: Publish self-contained single-file FreecamBridge.exe
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          $outDir = './publish-output'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          dotnet publish Freecam-Bridge/FreecamBridge/FreecamBridge.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:Version=$version `
+            -p:AssemblyVersion="$version.0" `
+            -p:FileVersion="$version.0" `
+            --output $outDir
+
+          $exe = Join-Path $outDir 'FreecamBridge.exe'
+          if (-not (Test-Path $exe)) {
+            throw "Expected executable missing at $exe"
+          }
+          $size = (Get-Item $exe).Length
+          if ($size -lt 1000000) {
+            throw "Produced FreecamBridge.exe is unexpectedly small ($size bytes)."
+          }
+
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$hash  FreecamBridge.exe" | Out-File -Encoding ascii (Join-Path $outDir 'FreecamBridge.exe.sha256')
+
+          Compress-Archive -Path 'Freecam-Bridge/RobloxController/*' -DestinationPath (Join-Path $outDir 'RobloxController-Luau.zip') -Force
+          Write-Host "Published FreecamBridge.exe ($size bytes) SHA256=$hash"
+
+      - name: Upload Windows x64 release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreecamBridge-win-x64-${{ steps.meta.outputs.tag_name }}
+          path: |
+            ./publish-output/FreecamBridge.exe
+            ./publish-output/FreecamBridge.exe.sha256
+            ./publish-output/RobloxController-Luau.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: Freecam Bridge ${{ steps.meta.outputs.tag_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body_path: Freecam-Bridge/RELEASE.md
+          files: |
+            ./publish-output/FreecamBridge.exe
+            ./publish-output/FreecamBridge.exe.sha256
+            ./publish-output/RobloxController-Luau.zip
