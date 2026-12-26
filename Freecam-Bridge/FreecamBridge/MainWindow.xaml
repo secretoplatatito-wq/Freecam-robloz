@@ -1,0 +1,313 @@
+<Window x:Class="FreecamBridge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Freecam Bridge"
+        Width="980"
+        Height="680"
+        MinWidth="760"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Vertical">
+                <TextBlock Text="Freecam Bridge"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock x:Name="HeaderVersionText"
+                           Text="v1.0.0 · Windows x64 Companion · Studio WebSocket Bridge"
+                           FontSize="12"
+                           Margin="0,3,0,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="DashboardNavButton"
+                        Content="Dashboard"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0"
+                        Click="DashboardNavButton_Click" />
+                <Button x:Name="SettingsNavButton"
+                        Content="Settings"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Click="SettingsNavButton_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Dashboard View -->
+        <ScrollViewer x:Name="DashboardView"
+                      Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Connection & Freecam Grid -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Connection Panel -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Connection"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,0,0,14" />
+
+                            <TextBlock Text="Roblox Detection"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="RobloxStatusText"
+                                       Text="ROBLOX NOT DETECTED"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Margin="0,3,0,14"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                            <TextBlock Text="Controller Status"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ControllerStatusText"
+                                       Text="CAMERA CONTROLLER DISCONNECTED"
+                                       FontSize="13.5"
+                                       FontWeight="Medium"
+                                       Margin="0,3,0,14"
+                                       Foreground="{DynamicResource WarningBrush}" />
+
+                            <TextBlock Text="Last Connection Event"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="LastEventText"
+                                       Text="Waiting for Roblox Studio or controller handshake."
+                                       TextWrapping="Wrap"
+                                       FontSize="12.5"
+                                       Margin="0,3,0,14"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                            <TextBlock x:Name="EndpointText"
+                                       Text="Bridge endpoint: ws://127.0.0.1:28475/freecam"
+                                       FontFamily="Consolas"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Freecam Panel -->
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Freecam Control"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Margin="0,0,0,14" />
+
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="State"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="FreecamStateText"
+                                               Text="Disabled"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               Margin="0,3,0,0"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Toggle Shortcut"
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock x:Name="ShortcutDisplayText"
+                                               Text="P"
+                                               FontFamily="Consolas"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               Margin="0,3,0,0"
+                                               Foreground="{DynamicResource AccentBrush}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Controller Availability"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="AvailabilityText"
+                                       Text="Unavailable — install the Studio plugin and Luau controller."
+                                       TextWrapping="Wrap"
+                                       FontSize="12.5"
+                                       Margin="0,3,0,14"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock Text="Movement Speed"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock x:Name="SpeedValueText"
+                                           DockPanel.Dock="Right"
+                                           HorizontalAlignment="Right"
+                                           Text="32 studs/s"
+                                           FontFamily="Consolas"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </DockPanel>
+                            <Slider x:Name="SpeedSlider"
+                                    Minimum="4"
+                                    Maximum="200"
+                                    Value="32"
+                                    TickFrequency="4"
+                                    IsSnapToTickEnabled="True"
+                                    Margin="0,0,0,16"
+                                    ValueChanged="SpeedSlider_ValueChanged" />
+
+                            <Button x:Name="ToggleFreecamButton"
+                                    Content="Toggle Freecam"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    HorizontalAlignment="Left"
+                                    Click="ToggleFreecamButton_Click" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Notification / Honest Notice -->
+                <Border x:Name="NoticeBorder"
+                        Style="{StaticResource CardStyle}"
+                        Padding="16"
+                        Margin="0,0,0,16">
+                    <TextBlock x:Name="NoticeText"
+                               Text="Supported environment: Roblox Studio with the included FreecamBridgePlugin and FreecamController.client.lua. Official live Roblox Player experiences do not expose an external camera control API; no injection or memory access is performed."
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </Border>
+
+                <!-- Activity Log -->
+                <Border Style="{StaticResource CardStyle}" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="Session Log"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,0,0,10" />
+                        <ListBox x:Name="LogListBox"
+                                 Height="145"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 FontFamily="Consolas"
+                                 FontSize="11.5"
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Settings View -->
+        <ScrollViewer x:Name="SettingsView"
+                      Grid.Row="1"
+                      Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+                    <TextBlock Text="Settings"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,18" />
+
+                    <CheckBox x:Name="StartMinimizedCheckBox"
+                              Content="Start minimized"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,12" />
+                    <CheckBox x:Name="LaunchWithWindowsCheckBox"
+                              Content="Launch with Windows (HKCU Run key)"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,12" />
+                    <CheckBox x:Name="NotificationsCheckBox"
+                              Content="Show status notifications"
+                              Foreground="{DynamicResource TextPrimaryBrush}"
+                              Margin="0,0,0,20" />
+
+                    <TextBlock Text="Toggle Hotkey"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <ComboBox x:Name="HotkeyComboBox" Width="130" Margin="0,0,14,0" />
+                        <CheckBox x:Name="CtrlModifierCheckBox" Content="Ctrl" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <CheckBox x:Name="ShiftModifierCheckBox" Content="Shift" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <CheckBox x:Name="AltModifierCheckBox" Content="Alt" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="SensitivityLabel"
+                               Text="Look Sensitivity: 0.25"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,0,0,6" />
+                    <Slider x:Name="SensitivitySlider"
+                            Minimum="0.05"
+                            Maximum="1.5"
+                            Value="0.25"
+                            TickFrequency="0.05"
+                            IsSnapToTickEnabled="True"
+                            Margin="0,0,0,18"
+                            ValueChanged="SensitivitySlider_ValueChanged" />
+
+                    <TextBlock Text="Theme"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,0,0,6" />
+                    <ComboBox x:Name="ThemeComboBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,22" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Save Settings"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Margin="0,0,10,0"
+                                Click="SaveSettingsButton_Click" />
+                        <Button Content="Reset Defaults"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Click="ResetSettingsButton_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="Freecam Bridge v1.0.0 · .NET 10 WPF · Release win-x64"
+                       FontSize="11.5"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+            <Button Grid.Column="1"
+                    Content="GitHub Repository"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Click="GitHubLinkButton_Click" />
+        </Grid>
+    </Grid>
+</Window>

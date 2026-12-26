@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --fb-canvas: #f5f5f8;
+    --fb-surface: #ffffff;
+    --fb-surface-hover: #eeeef4;
+    --fb-border: #dcdce6;
+    --fb-text: #14141d;
+    --fb-muted: #5c5c70;
+    --fb-accent: #7c3aed;
+    --fb-accent-hover: #6d28d9;
+    --fb-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --fb-font-body: 'DM Sans', system-ui, sans-serif;
+    --fb-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  .dark {
+    --fb-canvas: #0c0c10;
+    --fb-surface: #13131a;
+    --fb-surface-hover: #1b1b24;
+    --fb-border: #24242f;
+    --fb-text: #f2f2f6;
+    --fb-muted: #9898a8;
+    --fb-accent: #8b5cf6;
+    --fb-accent-hover: #a78bfa;
+  }
+
+  .high-contrast {
+    --fb-canvas: #050507;
+    --fb-surface: #0e0e13;
+    --fb-surface-hover: #181822;
+    --fb-border: #3a3a4d;
+    --fb-text: #ffffff;
+    --fb-muted: #c2c2d2;
+    --fb-accent: #a78bfa;
+    --fb-accent-hover: #c4b5fd;
+  }
+
+  html {
+    font-family: var(--fb-font-body);
+    background-color: var(--fb-canvas);
+    color: var(--fb-text);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--fb-font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--fb-font-mono);
+  }
+}
+
+/* Smooth minimal scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--fb-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fb-muted);
+}
