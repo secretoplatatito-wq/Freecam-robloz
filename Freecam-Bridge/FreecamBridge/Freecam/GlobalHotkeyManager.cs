@@ -67,11 +67,22 @@ public sealed class GlobalHotkeyManager : IDisposable
         }
         else
         {
-            _logger.Info($"Registered global hotkey '{FormatHotkey(settings)}'.");
+            var hasModifier = settings.RequireAltModifier || settings.RequireCtrlModifier || settings.RequireShiftModifier;
+            if (!hasModifier && IsPlainLetterKey(settings.ToggleHotkey))
+            {
+                _logger.Warn($"Registered bare global hotkey '{FormatHotkey(settings)}'. This captures '{settings.ToggleHotkey}' across Windows while running — add Ctrl/Shift/Alt in Settings to avoid blocking typing.");
+            }
+            else
+            {
+                _logger.Info($"Registered global hotkey '{FormatHotkey(settings)}'.");
+            }
         }
 
         return _registered;
     }
+
+    private static bool IsPlainLetterKey(string hotkey) =>
+        hotkey.Length == 1 && char.IsLetter(hotkey[0]);
 
     public void Unregister()
     {

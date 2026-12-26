@@ -105,9 +105,9 @@ See [`RobloxController/README.md`](RobloxController/README.md) for full setup st
 
 ## Known Limitations
 
-- **Live Roblox Player (`RobloxPlayerBeta.exe`)**: Third-party published games and the official live player client do not expose a local WebSocket camera API. Process detection works, and the app explicitly reports `UNSUPPORTED ENVIRONMENT`.
+- **Live Roblox Player (`RobloxPlayerBeta.exe`)**: Third-party published games and the official live player client do not expose a local WebSocket camera API. Process detection works, and **Keyboard Relay Mode** lets you send standard OS keyboard input (`Send Shift + P` for Roblox's built-in freecam in permitted experiences, or `Send P` for your own published experience containing `FreecamController.client.lua`) via Win32 `SendInput` with zero DLL injection or memory access. Because the live client sends no confirmation back, status remains explicitly marked unconfirmed / `UNSUPPORTED ENVIRONMENT` for WebSocket IPC.
 - **Single-Instance Companion**: Only one `FreecamBridge.exe` process runs per user session.
-- **Hotkey Collisions**: If another Windows app already registered the chosen global hotkey (e.g., `P`), change it in **Settings** (modifiers like `Ctrl + Shift + P` or `F8` avoid gameplay conflicts).
+- **Hotkey Collisions**: Default global shortcut is `Ctrl + Shift + P` so plain `P` typing across Windows is never blocked. If another app owns it, change it in **Settings**.
 
 ---
 

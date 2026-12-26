@@ -21,8 +21,8 @@ public sealed record AppSettings
     public double MovementSpeed { get; init; } = 32.0;
     public double LookSensitivity { get; init; } = 0.25;
     public int WebSocketPort { get; init; } = DefaultPort;
-    public bool RequireCtrlModifier { get; init; }
-    public bool RequireShiftModifier { get; init; }
+    public bool RequireCtrlModifier { get; init; } = true;
+    public bool RequireShiftModifier { get; init; } = true;
     public bool RequireAltModifier { get; init; }
 
     [JsonConverter(typeof(JsonStringEnumConverter))]

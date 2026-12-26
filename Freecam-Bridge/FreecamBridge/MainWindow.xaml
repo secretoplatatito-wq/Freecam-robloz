@@ -142,7 +142,7 @@
                                                FontSize="11.5"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBlock x:Name="ShortcutDisplayText"
-                                               Text="P"
+                                               Text="Ctrl + Shift + P"
                                                FontFamily="Consolas"
                                                FontSize="15"
                                                FontWeight="SemiBold"
@@ -191,33 +191,117 @@
                     </Border>
                 </Grid>
 
-                <!-- Notification / Honest Notice -->
+                <!-- Notification / Environment Guidance -->
                 <Border x:Name="NoticeBorder"
                         Style="{StaticResource CardStyle}"
                         Padding="16"
                         Margin="0,0,0,16">
-                    <TextBlock x:Name="NoticeText"
-                               Text="Supported environment: Roblox Studio with the included FreecamBridgePlugin and FreecamController.client.lua. Official live Roblox Player experiences do not expose an external camera control API; no injection or memory access is performed."
-                               TextWrapping="Wrap"
-                               FontSize="12"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock x:Name="NoticeTitleText"
+                                       Text="Studio Environment Required"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="NoticeText"
+                                       Text="Supported environment: Roblox Studio with FreecamBridgePlugin and FreecamController.client.lua. Official live Roblox Player experiences do not expose an external camera API; no injection or memory access is performed."
+                                       TextWrapping="Wrap"
+                                       FontSize="12"
+                                       Margin="0,4,0,0"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="SendShiftPButton"
+                                    Content="Send Shift + P"
+                                    Style="{StaticResource CompactButtonStyle}"
+                                    Margin="0,0,8,0"
+                                    Visibility="Collapsed"
+                                    Click="SendShiftPButton_Click" />
+                            <Button x:Name="SendPButton"
+                                    Content="Send P"
+                                    Style="{StaticResource CompactButtonStyle}"
+                                    Margin="0,0,8,0"
+                                    Visibility="Collapsed"
+                                    Click="SendPButton_Click" />
+                            <Button x:Name="CopyEndpointButton"
+                                    Content="Copy Endpoint"
+                                    Style="{StaticResource CompactButtonStyle}"
+                                    Margin="0,0,8,0"
+                                    Click="CopyEndpointButton_Click" />
+                            <Button x:Name="RescanButton"
+                                    Content="Rescan"
+                                    Style="{StaticResource CompactButtonStyle}"
+                                    Click="RescanButton_Click" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- Activity Log -->
                 <Border Style="{StaticResource CardStyle}" Padding="16">
                     <StackPanel>
-                        <TextBlock Text="Session Log"
-                                   FontSize="12.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextSecondaryBrush}"
-                                   Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Session Log"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Copy Logs"
+                                        Style="{StaticResource CompactButtonStyle}"
+                                        Margin="0,0,8,0"
+                                        Click="CopyLogsButton_Click" />
+                                <Button Content="Open Logs Folder"
+                                        Style="{StaticResource CompactButtonStyle}"
+                                        Click="OpenLogsButton_Click" />
+                            </StackPanel>
+                        </Grid>
+
                         <ListBox x:Name="LogListBox"
-                                 Height="145"
+                                 Height="165"
                                  Background="Transparent"
                                  BorderThickness="0"
+                                 Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 FocusVisualStyle="{x:Null}"
+                                 ItemContainerStyle="{StaticResource LogListBoxItemStyle}"
                                  FontFamily="Consolas"
-                                 FontSize="11.5"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" />
+                                 FontSize="11.5">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="54" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Timestamp}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding LevelLabel}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{Binding LevelBrush}" />
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding Message}"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -299,7 +383,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock Text="Freecam Bridge v1.0.0 · .NET 10 WPF · Release win-x64"
+            <TextBlock x:Name="FooterVersionText"
+                       Text="Freecam Bridge v1.0.0 · .NET 10 WPF · Release win-x64"
                        FontSize="11.5"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource TextSecondaryBrush}" />

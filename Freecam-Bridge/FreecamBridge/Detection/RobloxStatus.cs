@@ -101,7 +101,7 @@ public static class CompanionStatusResolver
         CompanionStatusState.RobloxClosed =>
             "The previously monitored Roblox process has exited.",
         CompanionStatusState.UnsupportedEnvironment =>
-            $"Detected {snapshot.ProcessName} (PID {snapshot.ProcessId}). Official live Roblox Player experiences do not expose a local WebSocket camera API. Use Roblox Studio with the included plugin and Luau controller.",
+            $"Detected {snapshot.ProcessName} (PID {snapshot.ProcessId}). Live Roblox Player blocks external WebSocket camera APIs (no injection is performed). Use Keyboard Relay below to send Shift + P (official freecam in permitted experiences) or P (if your published game includes FreecamController.client.lua). For full bridge sync, use Roblox Studio.",
         _ => string.Empty
     };
 }

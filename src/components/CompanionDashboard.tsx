@@ -127,9 +127,9 @@ export function CompanionDashboard({
       pushLog('INFO', 'State -> ROBLOX NOT DETECTED');
     } else if (next === 'player') {
       setLastEvent(
-        'Detected RobloxPlayerBeta. Official live client does not expose a local WebSocket camera API.'
+        'Detected RobloxPlayerBeta. Live Roblox Player blocks external WebSocket camera APIs (no injection is performed). In permitted experiences, use Roblox’s built-in Shift + P shortcut; for Freecam Bridge, open Roblox Studio.'
       );
-      pushLog('WARN', 'Detected RobloxPlayerBeta -> UNSUPPORTED ENVIRONMENT (no injection attempted).');
+      pushLog('WARN', 'Detected RobloxPlayerBeta -> UNSUPPORTED ENVIRONMENT (use Shift+P if permitted, or Roblox Studio).');
     } else if (next === 'studio') {
       const msg = prevConnected
         ? 'CAMERA CONTROLLER DISCONNECTED — Studio process remains open.'
@@ -147,6 +147,17 @@ export function CompanionDashboard({
 
   const handleToggleFreecam = useCallback(async () => {
     setIsToggling(true);
+
+    if (!controllerConnected && snapshot.kind === 'player') {
+      await new Promise((r) => setTimeout(r, 120));
+      const msg =
+        'Keyboard Relay: sent Shift + P to RobloxPlayerBeta (PID 14820). Live client provides no confirmation back; works only in permitted experiences or published places with FreecamController.client.lua.';
+      setLastEvent(msg);
+      pushLog('INFO', msg);
+      setIsToggling(false);
+      return;
+    }
+
     const target = !freecamEnabled;
     const reqId = `req-${Math.random().toString(16).slice(2, 8)}`;
 
@@ -168,7 +179,7 @@ export function CompanionDashboard({
     setLastEvent(outcome.reason);
     pushLog(outcome.success ? 'INFO' : 'WARN', outcome.reason);
     setIsToggling(false);
-  }, [controllerConnected, freecamEnabled, pushLog, simulateTimeout]);
+  }, [controllerConnected, freecamEnabled, pushLog, simulateTimeout, snapshot.kind]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -363,7 +374,11 @@ export function CompanionDashboard({
                       freecamEnabled ? 'text-[var(--fb-accent)]' : 'text-[var(--fb-text)]'
                     }`}
                   >
-                    {freecamEnabled ? 'Enabled' : 'Disabled'}
+                    {freecamEnabled
+                      ? 'Enabled'
+                      : status === 'UNSUPPORTED ENVIRONMENT'
+                      ? 'Unconfirmed (Live Client)'
+                      : 'Disabled'}
                   </p>
                 </div>
                 <div>
@@ -372,7 +387,7 @@ export function CompanionDashboard({
                     {controllerConnected
                       ? 'Available — Baseplate'
                       : status === 'UNSUPPORTED ENVIRONMENT'
-                      ? 'Blocked (Live Player)'
+                      ? 'Keyboard Relay (Live Player)'
                       : 'Unavailable'}
                   </p>
                 </div>
@@ -422,6 +437,8 @@ export function CompanionDashboard({
                   ? 'Awaiting ACK...'
                   : freecamEnabled
                   ? 'Disable Freecam'
+                  : !controllerConnected && status === 'UNSUPPORTED ENVIRONMENT'
+                  ? 'Send Shift + P (Relay)'
                   : 'Toggle Freecam'}
               </button>
               <span className="text-xs text-[var(--fb-muted)]">

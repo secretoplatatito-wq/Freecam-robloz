@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,6 +11,8 @@ using FreecamBridge.Services;
 using FreecamBridge.Settings;
 
 namespace FreecamBridge;
+
+public sealed record LogEntryView(string Timestamp, string LevelLabel, string Message, Brush LevelBrush, string RawFormatted);
 
 public partial class MainWindow : Window
 {
@@ -54,9 +58,14 @@ public partial class MainWindow : Window
         Loaded += OnWindowLoaded;
         Closing += OnWindowClosing;
 
+        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        var versionText = version is null ? "1.0.0" : $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+        HeaderVersionText.Text = $"v{versionText} · Windows x64 Companion · Studio WebSocket Bridge";
+        FooterVersionText.Text = $"Freecam Bridge v{versionText} · .NET 10 WPF · Release win-x64";
+
         if (recoveredInvalidSettings)
         {
-            ShowNotice("Invalid settings file was backed up and replaced with safe defaults.");
+            ShowNotice("Settings Recovered", "Invalid settings file was backed up and replaced with safe defaults.", "WarningBrush");
         }
     }
 
@@ -88,7 +97,20 @@ public partial class MainWindow : Window
         {
             Dispatcher.InvokeAsync(() =>
             {
-                LogListBox.Items.Insert(0, entry.Formatted);
+                var brushKey = entry.Level switch
+                {
+                    LogLevel.Warning => "WarningBrush",
+                    LogLevel.Error => "DangerBrush",
+                    _ => "AccentHoverBrush"
+                };
+                var row = new LogEntryView(
+                    entry.TimestampUtc.ToLocalTime().ToString("HH:mm:ss"),
+                    entry.Level.ToString().ToUpperInvariant(),
+                    entry.Message,
+                    (Brush)Application.Current.Resources[brushKey],
+                    entry.Formatted);
+
+                LogListBox.Items.Insert(0, row);
                 while (LogListBox.Items.Count > 80)
                 {
                     LogListBox.Items.RemoveAt(LogListBox.Items.Count - 1);
@@ -98,7 +120,17 @@ public partial class MainWindow : Window
 
         _notifications.NotificationRaised += (_, note) =>
         {
-            Dispatcher.InvokeAsync(() => ShowNotice($"{note.Title}: {note.Message}"));
+            Dispatcher.InvokeAsync(() =>
+            {
+                var borderBrush = note.Severity switch
+                {
+                    NotificationSeverity.Success => "SuccessBrush",
+                    NotificationSeverity.Warning => "WarningBrush",
+                    NotificationSeverity.Error => "DangerBrush",
+                    _ => "BorderSubtleBrush"
+                };
+                ShowNotice(note.Title, note.Message, borderBrush);
+            });
         };
 
         _processMonitor.ProcessChanged += (_, snapshot) =>
@@ -112,15 +144,25 @@ public partial class MainWindow : Window
 
         _processMonitor.ProcessStarted += (_, snapshot) =>
         {
-            var title = snapshot.Kind == RobloxProcessKind.RobloxStudio
-                ? "Roblox Studio Detected"
-                : "Unsupported Environment";
-            _notifications.Notify(title, $"{snapshot.ProcessName} (PID {snapshot.ProcessId})");
+            if (snapshot.Kind == RobloxProcessKind.RobloxStudio)
+            {
+                _notifications.Notify(
+                    "Roblox Studio Detected",
+                    $"{snapshot.ProcessName} (PID {snapshot.ProcessId}). Click ConnectBridge in Studio to link the controller.",
+                    NotificationSeverity.Info);
+            }
+            else
+            {
+                _notifications.Notify(
+                    "Live Roblox Player Detected (Unsupported)",
+                    CompanionStatusResolver.ToDescription(CompanionStatusState.UnsupportedEnvironment, snapshot),
+                    NotificationSeverity.Warning);
+            }
         };
 
         _processMonitor.ProcessExited += (_, snapshot) =>
         {
-            _notifications.Notify("Roblox Closed", $"{snapshot.ProcessName} exited.");
+            _notifications.Notify("Roblox Closed", $"{snapshot.ProcessName} exited cleanly.");
         };
 
         _bridgeServer.ControllerConnected += (_, info) =>
@@ -177,7 +219,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _logger.Error($"Failed starting WebSocket bridge on port {_settings.WebSocketPort}.", ex);
-            ShowNotice($"Port {_settings.WebSocketPort} is unavailable: {ex.Message}");
+            ShowNotice("WebSocket Bridge Error", $"Port {_settings.WebSocketPort} is unavailable: {ex.Message}", "DangerBrush");
         }
 
         _hotkeyManager.Register(this, _settings);
@@ -214,34 +256,145 @@ public partial class MainWindow : Window
         ControllerStatusText.Foreground = (Brush)Application.Current.Resources[
             connected ? "SuccessBrush" : "WarningBrush"];
 
+        var isLivePlayer = snapshot.IsRunning && snapshot.Kind == RobloxProcessKind.RobloxPlayer;
+        SendShiftPButton.Visibility = isLivePlayer ? Visibility.Visible : Visibility.Collapsed;
+        SendPButton.Visibility = isLivePlayer ? Visibility.Visible : Visibility.Collapsed;
+
         AvailabilityText.Text = connected
             ? $"Connected to {_bridgeServer.SessionInfo?.PlaceName ?? "Roblox Studio"}."
             : (state == CompanionStatusState.UnsupportedEnvironment
-                ? "Unavailable in official live Roblox Player client."
+                ? "Keyboard Relay available (Send Shift + P / Send P). Live client gives no confirmation back."
                 : "Unavailable — waiting for Studio plugin connection.");
 
-        FreecamStateText.Text = _coordinator.IsFreecamEnabled ? "Enabled" : "Disabled";
+        FreecamStateText.Text = _coordinator.IsFreecamEnabled
+            ? "Enabled"
+            : (isLivePlayer ? "Unconfirmed (Live Client)" : "Disabled");
         FreecamStateText.Foreground = (Brush)Application.Current.Resources[
             _coordinator.IsFreecamEnabled ? "AccentBrush" : "TextPrimaryBrush"];
 
         LastEventText.Text = _coordinator.LastEventMessage;
-        ToggleFreecamButton.Content = _coordinator.IsFreecamEnabled ? "Disable Freecam" : "Toggle Freecam";
-        ToggleFreecamButton.IsEnabled = connected;
+        ToggleFreecamButton.Content = _coordinator.IsFreecamEnabled
+            ? "Disable Freecam"
+            : (isLivePlayer && !connected ? "Send Shift + P (Relay)" : "Toggle Freecam");
+        ToggleFreecamButton.IsEnabled = connected || isLivePlayer;
     }
 
     private async Task ExecuteToggleAsync()
     {
+        var snapshot = _processMonitor.CurrentSnapshot;
+        if (!_bridgeServer.IsConnected && snapshot.IsRunning && snapshot.Kind == RobloxProcessKind.RobloxPlayer)
+        {
+            await SendBuiltInShortcutAsync(snapshot.ProcessId);
+            return;
+        }
+
         var result = await _coordinator.ToggleAsync();
         if (!result.Success)
         {
-            ShowNotice(result.Message);
+            ShowNotice("Cannot Toggle Freecam", result.Message, "WarningBrush");
         }
         RenderState();
     }
 
-    private void ShowNotice(string text)
+    private async Task SendBuiltInShortcutAsync(int processId)
     {
+        var relay = await RobloxInputRelay.SendBuiltInFreecamShortcutAsync(processId);
+        if (relay.Success)
+        {
+            _logger.Info(relay.Message);
+            ShowNotice("Keyboard Relay Sent", relay.Message, "AccentBrush");
+        }
+        else
+        {
+            _logger.Warn(relay.Message);
+            ShowNotice("Keyboard Relay Failed", relay.Message, "WarningBrush");
+        }
+    }
+
+    private async void SendShiftPButton_Click(object sender, RoutedEventArgs e)
+    {
+        var snapshot = _processMonitor.CurrentSnapshot;
+        await SendBuiltInShortcutAsync(snapshot.ProcessId);
+    }
+
+    private async void SendPButton_Click(object sender, RoutedEventArgs e)
+    {
+        var snapshot = _processMonitor.CurrentSnapshot;
+        var relay = await RobloxInputRelay.SendControllerToggleKeyAsync(snapshot.ProcessId);
+        if (relay.Success)
+        {
+            _logger.Info(relay.Message);
+            ShowNotice("Keyboard Relay Sent", relay.Message, "AccentBrush");
+        }
+        else
+        {
+            _logger.Warn(relay.Message);
+            ShowNotice("Keyboard Relay Failed", relay.Message, "WarningBrush");
+        }
+    }
+
+    private void ShowNotice(string title, string text, string borderBrushKey = "BorderSubtleBrush")
+    {
+        NoticeTitleText.Text = title;
         NoticeText.Text = text;
+        if (Application.Current.Resources[borderBrushKey] is Brush brush)
+        {
+            NoticeBorder.BorderBrush = brush;
+        }
+    }
+
+    private void CopyEndpointButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(_bridgeServer.EndpointUrl);
+            ShowNotice("Endpoint Copied", _bridgeServer.EndpointUrl, "SuccessBrush");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Failed copying endpoint: {ex.Message}");
+        }
+    }
+
+    private void RescanButton_Click(object sender, RoutedEventArgs e)
+    {
+        var snapshot = _processMonitor.ScanOnce();
+        _coordinator.UpdateEnvironment(_processMonitor.HasSeenProcess, snapshot);
+        RenderState();
+        _logger.Info($"Manual process scan complete (detected={(snapshot.IsRunning ? snapshot.ProcessName : "none")}).");
+    }
+
+    private void CopyLogsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var text = string.Join(
+                Environment.NewLine,
+                LogListBox.Items.OfType<LogEntryView>().Select(x => x.RawFormatted));
+            Clipboard.SetText(string.IsNullOrWhiteSpace(text) ? "No session logs recorded." : text);
+            ShowNotice("Logs Copied", "Copied current session log entries to clipboard.", "SuccessBrush");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Failed copying logs: {ex.Message}");
+        }
+    }
+
+    private void OpenLogsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(_logger.LogDirectory);
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = _logger.LogDirectory,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Failed opening logs directory: {ex.Message}");
+        }
     }
 
     private async void ToggleFreecamButton_Click(object sender, RoutedEventArgs e)
@@ -320,7 +473,7 @@ public partial class MainWindow : Window
             _ = _coordinator.PushConfigurationAsync(_settings);
         }
 
-        ShowNotice("Settings saved.");
+        ShowNotice("Settings Saved", $"Active hotkey: {GlobalHotkeyManager.FormatHotkey(_settings)}", "SuccessBrush");
         DashboardView.Visibility = Visibility.Visible;
         SettingsView.Visibility = Visibility.Collapsed;
         _settingsViewOpen = false;
@@ -335,7 +488,7 @@ public partial class MainWindow : Window
         _isInitializing = false;
         App.ApplyTheme(_settings.Theme);
         _hotkeyManager.Register(this, _settings);
-        ShowNotice("Settings reset to defaults.");
+        ShowNotice("Settings Reset", "Restored default hotkey (Ctrl + Shift + P) and preferences.", "BorderSubtleBrush");
     }
 
     private void GitHubLinkButton_Click(object sender, RoutedEventArgs e)
