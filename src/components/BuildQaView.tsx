@@ -52,10 +52,10 @@ const QA_MATRIX: QaRow[] = [
     notes: 'Full steps documented in Tests/MANUAL_TEST_CHECKLIST.md.',
   },
   {
-    test: 'Live RobloxPlayerBeta.exe unsupported detection',
+    test: 'Live RobloxPlayerBeta.exe unsupported detection & Keyboard Relay',
     suite: 'Manual Windows QA',
     status: 'Requires live Windows',
-    notes: 'Confirms UNSUPPORTED ENVIRONMENT with zero injection.',
+    notes: 'Confirms UNSUPPORTED ENVIRONMENT, Send Shift + P / Send P relay, and zero injection.',
   },
 ];
 
